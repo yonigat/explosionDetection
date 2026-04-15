@@ -171,6 +171,37 @@ PANNs_norm = panns_prob / 0.03             # normalised to observed max, clipped
 
 ---
 
+### `youtube_to_pcm.py` — YouTube audio ingestion
+Downloads audio from a YouTube URL and converts it to the project's PCM + TXT format so recordings can be run through the detection pipeline.
+
+**Dependencies:** `yt-dlp` (pip) + `ffmpeg` (system). No project imports required.
+
+| Symbol | Type | Description |
+|---|---|---|
+| `download_and_convert(url, output_dir, gps, start_s, duration_s)` | fn | Main entry point — returns path to `<output_dir>/<sensor_id>/` |
+| `_extract_video_info(url)` | fn | Calls `yt-dlp --dump-json` to get metadata without downloading |
+| `_download_audio_pcm(url, out_pcm, start_s, duration_s)` | fn | yt-dlp → ffmpeg pipe → s16le 16kHz mono PCM |
+| `_write_txt(txt_path, sensor_id, timestamp_ms, gps)` | fn | Writes the 6-line metadata file |
+
+**Metadata filling strategy:**
+
+| Field | Source | Real / Dummy |
+|---|---|---|
+| channel | `"0"` | dummy |
+| sensor_id | first 8 chars of YouTube video ID | real-ish |
+| lon lat | CLI `--gps` arg | dummy `0.0 0.0` if not provided |
+| timestamp_ms | `upload_date` from yt-dlp → midnight UTC ms | approximate |
+| sample_rate bit_depth | `"16000 16"` | real (resampled by ffmpeg) |
+| status_flag | `"1"` | dummy |
+
+**Run:**
+```bash
+python3 youtube_to_pcm.py "https://youtu.be/VIDEO_ID" yt_out
+python3 youtube_to_pcm.py "https://youtu.be/VIDEO_ID" yt_out --start 12 --duration 8 --gps "34.9294 32.1864"
+```
+
+---
+
 ## Detection Performance (on `TRangulation-26-04-06`)
 
 | Method | Detected / 21 | Δ < 0.5s vs TDOA | Δ < 1.0s vs TDOA |
@@ -191,9 +222,11 @@ scipy
 matplotlib
 torch
 panns-inference      # installs librosa, torchlibrosa, soundfile etc.
+yt-dlp               # youtube_to_pcm.py only
+ffmpeg               # youtube_to_pcm.py only — install via brew/apt, not pip
 ```
 
-Install: `pip install numpy scipy matplotlib torch panns-inference`
+Install: `pip install numpy scipy matplotlib torch panns-inference yt-dlp`
 
 Python version: 3.9 (`.venv/`)
 

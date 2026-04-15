@@ -42,10 +42,17 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 ### 2. Install dependencies
 
 ```bash
-pip install numpy scipy matplotlib torch panns-inference
+pip install numpy scipy matplotlib torch panns-inference yt-dlp
 ```
 
 > `panns-inference` pulls in `librosa`, `torchlibrosa`, `soundfile`, and `scikit-learn` automatically.
+
+`yt-dlp` is only needed for `youtube_to_pcm.py`. Also install `ffmpeg` via your system package manager:
+
+```bash
+brew install ffmpeg   # macOS
+# apt install ffmpeg  # Debian/Ubuntu
+```
 
 ### 3. Download PANNs model weights
 
@@ -108,6 +115,26 @@ python3 combined_detector.py TRangulation-26-04-06 combined_out
 ```
 
 Runs both methods and produces a 4-panel plot (waveform / LF SNR / PANNs probabilities / spectrogram) per sensor.
+
+### YouTube audio ingestion
+
+Download audio from a YouTube URL and convert it to the PCM + TXT format used by this project:
+
+```bash
+# Full video, dummy GPS
+python3 youtube_to_pcm.py "https://youtu.be/VIDEO_ID" yt_out
+
+# Trim to 8 s starting at 12 s, with real GPS
+python3 youtube_to_pcm.py "https://youtu.be/VIDEO_ID" yt_out \
+    --start 12 --duration 8 --gps "34.9294 32.1864"
+```
+
+Output: `yt_out/<sensor_id>/<timestamp_ms>.pcm` and `.txt`, ready to be loaded with `load_event` after wrapping in an event directory with a JSON stub, or processed directly via `load_sensor_recording`.
+
+**Metadata notes:**
+- `sensor_id` = first 8 characters of the YouTube video ID
+- `timestamp_ms` = video upload date (midnight UTC); falls back to current time
+- `lon/lat` = `0.0 0.0` unless `--gps` is provided
 
 ## Input data format
 
