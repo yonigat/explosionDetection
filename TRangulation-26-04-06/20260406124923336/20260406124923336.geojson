@@ -1,0 +1,81 @@
+{
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "sonic-point",
+				"popupContent": "sonic-point<br>2026-04-06T12:49:18<br>0.000020",
+				"style": {
+					"weight": "0",
+					"color": "#00007e",
+					"fillColor": "#ff0000",
+					"fillOpacity": "1.000000"
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					34.929641078274244, 32.172463722689642
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "sonic",
+				"popupContent": "a18a7267",
+				"style": {
+					"weight": "0",
+					"color": "#00007e",
+					"fillColor": "#ff0000",
+					"fillOpacity": "1.000000"
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					34.925948333333331, 32.166843333333333
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "sonic",
+				"popupContent": "97c4996d",
+				"style": {
+					"weight": "0",
+					"color": "#00007e",
+					"fillColor": "#ff0000",
+					"fillOpacity": "1.000000"
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					34.915979999999998, 32.174285000000005
+				]
+			}
+		},
+		{
+			"type": "Feature",
+			"properties": {
+				"id": "sonic",
+				"popupContent": "ff6fc46",
+				"style": {
+					"weight": "0",
+					"color": "#00007e",
+					"fillColor": "#ff0000",
+					"fillOpacity": "1.000000"
+				}
+			},
+			"geometry": {
+				"type": "Point",
+				"coordinates": [
+					34.929385000000003, 32.186419999999998
+				]
+			}
+		}
+	]
+}

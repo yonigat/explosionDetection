@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://earth.google.com/kml/2.0">
+<Document>
+	<Style id="parking">
+		<LineStyle>
+			<color>0000FF00</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>0000FF00</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>0000FF00</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="wheel">
+		<LineStyle>
+			<color>000000FF</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>000000FF</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>000000FF</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="slope">
+		<LineStyle>
+			<color>00747474</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>00747474</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>00747474</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="car">
+		<LineStyle>
+			<color>0000FFFF</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>0000FFFF</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>0000FFFF</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="bumper">
+		<LineStyle>
+			<color>0000FFFF</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>0000FFFF</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>0000FFFF</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="sewer">
+		<LineStyle>
+			<color>00FF00FF</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>00FF00FF</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>00FF00FF</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="cross">
+		<LineStyle>
+			<color>00FF0000</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>00FF0000</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>00FF0000</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="stopline">
+		<LineStyle>
+			<color>00FF0000</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>00FF0000</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>00FF0000</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+	<Style id="ResArea">
+		<LineStyle>
+			<color>00FF000F</color>
+			<width>1</width>
+		</LineStyle>
+		<IconStyle>
+			<color>00FF000F</color>
+			<scale>1</scale>
+			<Icon>
+				<href>http://www.gstatic.com/mapspro/images/stock/503-wht-blank_maps.png</href>
+			</Icon>
+			<fill>1</fill>
+<hotSpot x="16" xunits="pixels" y="32" yunits="insetPixels"/>
+		</IconStyle>
+		<LabelStyle>
+			<scale>0</scale>
+		</LabelStyle>
+		<PolyStyle>
+			<color>00FF000F</color>
+			<fill>1</fill>
+		</PolyStyle>
+	</Style>
+<Placemark>
+	<name> Trangulation-0 </name>
+ 	<description></description>
+	<styleUrl>#car</styleUrl>
+	<Point>
+ 		<coordinates>
+			34.912908702614 , 32.187505027494 , 0 
+		</coordinates>
+ 	</Point>
+</Placemark>
+<Placemark>
+	<name> sensor: a18a7267-1 </name>
+ 	<description></description>
+	<styleUrl>#pedestrian</styleUrl>
+	<Point>
+ 		<coordinates>
+			34.925948333333 , 32.166843333333 , 0 
+		</coordinates>
+ 	</Point>
+</Placemark>
+<Placemark>
+	<name> sensor: ff6fc46-2 </name>
+ 	<description></description>
+	<styleUrl>#pedestrian</styleUrl>
+	<Point>
+ 		<coordinates>
+			34.929385000000 , 32.186420000000 , 0 
+		</coordinates>
+ 	</Point>
+</Placemark>
+<Placemark>
+	<name> sensor: 7f242e43-3 </name>
+ 	<description></description>
+	<styleUrl>#pedestrian</styleUrl>
+	<Point>
+ 		<coordinates>
+			34.895305600000 , 32.196610900000 , 0 
+		</coordinates>
+ 	</Point>
+</Placemark>
+</Document>
+</kml>
