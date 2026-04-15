@@ -20,7 +20,9 @@ TRangulation-<date>/
         └── <timestamp>.txt        ← sensor metadata (6 lines)
 ```
 
-### Sensor `.txt` metadata format (6 lines)
+### Sensor `.txt` metadata format
+The first 6 lines are the original hardware metadata. Detection scripts append results below them (safe — the parser reads by line index and only uses lines 0–5).
+
 ```
 <channel>
 <sensor_id>
@@ -28,6 +30,15 @@ TRangulation-<date>/
 <timestamp_ms>
 <sample_rate> <bit_depth>
 <status_flag>
+lf_detected: True/False
+lf_onset_relative_s: <seconds from recording start> | none
+lf_onset_absolute_ms: <Unix ms = timestamp_ms + onset_s×1000> | none
+panns_detected: True/False
+panns_onset_relative_s: ...
+panns_onset_absolute_ms: ...
+combined_detected: True/False
+combined_onset_relative_s: ...
+combined_onset_absolute_ms: ...
 ```
 
 ### Event `.json` fields
@@ -65,12 +76,13 @@ TRangulation-<date>/
 
 | Symbol | Type | Description |
 |---|---|---|
-| `SensorRecording` | dataclass | Parsed sensor data: ID, GPS, timestamp, sample_rate, bit_depth, float32 samples, optional `vt_ms` and `confidence` |
+| `SensorRecording` | dataclass | Parsed sensor data: ID, GPS, timestamp, sample_rate, bit_depth, float32 samples, optional `vt_ms`, `confidence`, and `txt_path` (path to source .txt file) |
 | `TRangulationEvent` | dataclass | Event metadata + list of `SensorRecording`s |
 | `load_sensor_recording(sensor_dir, tdoa_info)` | fn | Load one sensor folder (txt + pcm) |
 | `load_event(event_dir)` | fn | Load a full event directory (json + all sensors) |
 | `compute_spectrogram(rec)` | fn | Returns `(freqs, times, Sxx_db)` using scipy STFT |
 | `plot_event_spectrograms(event, ...)` | fn | Multi-column waveform + spectrogram plot, one column per sensor |
+| `write_detection_result(rec, method, detected, onset_s)` | fn | Append/update detection result lines in the sensor's `.txt` file (3 lines per method: `detected`, `onset_relative_s`, `onset_absolute_ms`) |
 | `save_wav(rec, path)` | fn | Write sensor audio as a standard WAV file |
 | `save_event_wavs(event, output_dir)` | fn | Save all sensors for an event as WAVs |
 | `process_triangulation_folder(folder, output_dir)` | fn | Run spectrogram + WAV export on all events |
@@ -99,7 +111,7 @@ Detects explosions using the low-frequency impulsive energy burst characteristic
 | `DetectionResult` | dataclass | Final result per sensor: `detected`, `onset_s`, `peak_snr`, `rise_time_ms`, `noise_floor`, `all_candidates` |
 | `detect(rec, cfg)` | fn | Main entry point — returns `DetectionResult` |
 | `plot_detection(rec, result, ...)` | fn | 3-panel plot: waveform / LF SNR / spectrogram |
-| `run(folder, output_dir, cfg)` | fn | Batch run on a triangulation folder |
+| `run(folder, output_dir, cfg)` | fn | Auto-detects input: single sensor dir (`.pcm` present) or triangulation folder |
 
 **`DetectorConfig` parameters:**
 | Parameter | Default | Notes |
@@ -165,7 +177,7 @@ PANNs_norm = panns_prob / 0.03             # normalised to observed max, clipped
 | `CombinedResult` | dataclass | Final result + `scored_candidates`, `frame_times`, `expl_probs` |
 | `detect(rec, at, sed, cfg, lmbda)` | fn | Main entry point — returns `CombinedResult` |
 | `plot_result(rec, result, ...)` | fn | 4-panel plot: waveform / LF SNR / PANNs probs / spectrogram |
-| `run(folder, output_dir, cfg, lmbda)` | fn | Batch run on a triangulation folder |
+| `run(folder, output_dir, cfg, lmbda)` | fn | Auto-detects input: single sensor dir (`.pcm` present) or triangulation folder |
 
 **Run:** `python3 combined_detector.py TRangulation-26-04-06 combined_out`
 
@@ -174,13 +186,14 @@ PANNs_norm = panns_prob / 0.03             # normalised to observed max, clipped
 ### `youtube_to_pcm.py` — YouTube audio ingestion
 Downloads audio from a YouTube URL and converts it to the project's PCM + TXT format so recordings can be run through the detection pipeline.
 
-**Dependencies:** `yt-dlp` (pip) + `ffmpeg` (system). No project imports required.
+**Dependencies:** `yt-dlp` + `av` (PyAV), both pip-installable. No system ffmpeg required — PyAV bundles the codec libraries.
 
 | Symbol | Type | Description |
 |---|---|---|
-| `download_and_convert(url, output_dir, gps, start_s, duration_s)` | fn | Main entry point — returns path to `<output_dir>/<sensor_id>/` |
+| `download_and_convert(url, output_dir, gps, start_s, duration_s, cookies_from_browser)` | fn | Main entry point — returns path to `<output_dir>/<sensor_id>/` |
 | `_extract_video_info(url)` | fn | Calls `yt-dlp --dump-json` to get metadata without downloading |
-| `_download_audio_pcm(url, out_pcm, start_s, duration_s)` | fn | yt-dlp → ffmpeg pipe → s16le 16kHz mono PCM |
+| `_download_to_tempfile(url, cookies_from_browser)` | fn | yt-dlp with `android_vr` client → temp file (bypasses SABR 403) |
+| `_decode_and_resample(audio_path, start_s, duration_s)` | fn | PyAV decodes any format → s16le 16kHz mono numpy array |
 | `_write_txt(txt_path, sensor_id, timestamp_ms, gps)` | fn | Writes the 6-line metadata file |
 
 **Metadata filling strategy:**
@@ -191,7 +204,7 @@ Downloads audio from a YouTube URL and converts it to the project's PCM + TXT fo
 | sensor_id | first 8 chars of YouTube video ID | real-ish |
 | lon lat | CLI `--gps` arg | dummy `0.0 0.0` if not provided |
 | timestamp_ms | `upload_date` from yt-dlp → midnight UTC ms | approximate |
-| sample_rate bit_depth | `"16000 16"` | real (resampled by ffmpeg) |
+| sample_rate bit_depth | `"16000 16"` | real (resampled by PyAV) |
 | status_flag | `"1"` | dummy |
 
 **Run:**
@@ -223,10 +236,10 @@ matplotlib
 torch
 panns-inference      # installs librosa, torchlibrosa, soundfile etc.
 yt-dlp               # youtube_to_pcm.py only
-ffmpeg               # youtube_to_pcm.py only — install via brew/apt, not pip
+av                   # youtube_to_pcm.py only — PyAV, bundles ffmpeg libs (pip install av)
 ```
 
-Install: `pip install numpy scipy matplotlib torch panns-inference yt-dlp`
+Install: `pip install numpy scipy matplotlib torch panns-inference yt-dlp av`
 
 Python version: 3.9 (`.venv/`)
 

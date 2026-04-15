@@ -20,6 +20,7 @@ explosionDetection/
 ├── lf_burst_detector.py    # Low-frequency burst detector
 ├── panns_detect.py         # PANNs CNN14 detector
 ├── combined_detector.py    # Ensemble detector (LF + PANNs)
+├── youtube_to_pcm.py       # Download YouTube audio → PCM+TXT for this pipeline
 ├── CLAUDE.md               # Detailed technical reference (algorithms, data format, results)
 ├── TRangulation-26-04-06/  # Sample dataset — 7 events, 3 sensors each
 └── TRangulation-26-04-06.rar
@@ -42,17 +43,12 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 ### 2. Install dependencies
 
 ```bash
-pip install numpy scipy matplotlib torch panns-inference yt-dlp
+pip install numpy scipy matplotlib torch panns-inference yt-dlp av
 ```
 
 > `panns-inference` pulls in `librosa`, `torchlibrosa`, `soundfile`, and `scikit-learn` automatically.
 
-`yt-dlp` is only needed for `youtube_to_pcm.py`. Also install `ffmpeg` via your system package manager:
-
-```bash
-brew install ffmpeg   # macOS
-# apt install ffmpeg  # Debian/Ubuntu
-```
+`yt-dlp` and `av` are only needed for `youtube_to_pcm.py`. `av` (PyAV) bundles the ffmpeg libraries — no system ffmpeg install required.
 
 ### 3. Download PANNs model weights
 
@@ -82,7 +78,7 @@ curl -s "https://raw.githubusercontent.com/qiuqiangkong/audioset_tagging_cnn/mas
 
 ## Usage
 
-All scripts follow the same pattern: `python3 <script>.py <input_folder> <output_folder>`
+All detector scripts accept either a **triangulation folder** (multiple events) or a **single sensor directory** (one `.pcm` + `.txt`) as input — the same command works for both.
 
 ### Spectrograms and WAV export
 
@@ -95,26 +91,29 @@ Produces one spectrogram PNG per event and one WAV file per sensor recording.
 ### Low-frequency burst detector
 
 ```bash
-python3 lf_burst_detector.py TRangulation-26-04-06 lf_out
+python3 lf_burst_detector.py TRangulation-26-04-06 lf_out   # full dataset
+python3 lf_burst_detector.py yt_out/z4nmpikn lf_out         # single sensor dir
 ```
 
-Prints detection results to stdout and saves a 3-panel plot (waveform / LF SNR / spectrogram) per sensor.
+Prints detection results to stdout, saves a 3-panel plot per sensor, and writes `lf_detected` / `lf_onset_relative_s` / `lf_onset_absolute_ms` into the sensor's `.txt` file.
 
 ### PANNs detector
 
 ```bash
-python3 panns_detect.py TRangulation-26-04-06 panns_out
+python3 panns_detect.py TRangulation-26-04-06 panns_out   # full dataset
+python3 panns_detect.py yt_out/z4nmpikn panns_out         # single sensor dir
 ```
 
-Runs CNN14 AudioTagging + SoundEventDetection on every sensor clip.
+Runs CNN14 AudioTagging + SoundEventDetection on every sensor clip. Writes `panns_*` results to each sensor's `.txt` file.
 
 ### Combined detector (recommended)
 
 ```bash
-python3 combined_detector.py TRangulation-26-04-06 combined_out
+python3 combined_detector.py TRangulation-26-04-06 combined_out   # full dataset
+python3 combined_detector.py yt_out/z4nmpikn combined_out         # single sensor dir
 ```
 
-Runs both methods and produces a 4-panel plot (waveform / LF SNR / PANNs probabilities / spectrogram) per sensor.
+Runs both methods and produces a 4-panel plot (waveform / LF SNR / PANNs probabilities / spectrogram) per sensor. Writes `combined_*` results to each sensor's `.txt` file.
 
 ### YouTube audio ingestion
 
@@ -129,7 +128,7 @@ python3 youtube_to_pcm.py "https://youtu.be/VIDEO_ID" yt_out \
     --start 12 --duration 8 --gps "34.9294 32.1864"
 ```
 
-Output: `yt_out/<sensor_id>/<timestamp_ms>.pcm` and `.txt`, ready to be loaded with `load_event` after wrapping in an event directory with a JSON stub, or processed directly via `load_sensor_recording`.
+Output: `yt_out/<sensor_id>/<timestamp_ms>.pcm` and `.txt`. Pass the sensor directory directly to any detector — no JSON file needed.
 
 **Metadata notes:**
 - `sensor_id` = first 8 characters of the YouTube video ID
