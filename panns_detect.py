@@ -27,7 +27,7 @@ import torch
 from panns_inference import AudioTagging, SoundEventDetection, labels as AUDIOSET_LABELS
 
 # Re-use data loading from spectrogram.py
-from spectrogram import load_event, TRangulationEvent, SensorRecording, compute_spectrogram, write_detection_result
+from spectrogram import load_event, load_sensor_recording, TRangulationEvent, SensorRecording, compute_spectrogram, write_detection_result
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -177,6 +177,33 @@ def plot_sensor_analysis(rec: SensorRecording,
 # Per-event detection
 # ---------------------------------------------------------------------------
 
+def _run_one(rec: SensorRecording, at: AudioTagging, sed: SoundEventDetection,
+             out: Optional[Path], label: str):
+    """Run PANNs on a single SensorRecording, print results, save plot."""
+    audio_32k = resample_to_panns(rec)
+    clip_probs, frame_probs = run_panns(audio_32k, at, sed)
+
+    scores = top_explosion_scores(clip_probs)
+    onset = estimate_onset(frame_probs, 426, threshold=0.01)
+
+    print(f"\n  Sensor {rec.sensor_id}")
+    print(f"    Top explosion scores:")
+    for prob, name in scores:
+        bar = "█" * int(prob * 30)
+        print(f"      {name:<20} {prob:.4f}  {bar}")
+    detected = onset is not None
+    if detected:
+        print(f"    Explosion onset (PANNs): {onset:.2f}s")
+    else:
+        print(f"    Explosion onset (PANNs): not detected (p < 0.01)")
+
+    write_detection_result(rec, "panns", detected, onset)
+
+    if out:
+        save_path = str(out / f"{label}_{rec.sensor_id}_panns.png")
+        plot_sensor_analysis(rec, clip_probs, frame_probs, save_path=save_path)
+
+
 def detect_event(event: TRangulationEvent,
                  at: AudioTagging,
                  sed: SoundEventDetection,
@@ -188,30 +215,7 @@ def detect_event(event: TRangulationEvent,
           f"lat={event.location[1]:.5f}  err={event.error:.6f}")
 
     for rec in event.sensors:
-        audio_32k = resample_to_panns(rec)
-        clip_probs, frame_probs = run_panns(audio_32k, at, sed)
-
-        # --- Clip-level summary ---
-        scores = top_explosion_scores(clip_probs)
-        max_prob, max_label = scores[0]
-        onset = estimate_onset(frame_probs, 426, threshold=0.01)   # class 426 = Explosion
-
-        print(f"\n  Sensor {rec.sensor_id}")
-        print(f"    Top explosion scores:")
-        for prob, name in scores:
-            bar = "█" * int(prob * 30)
-            print(f"      {name:<20} {prob:.4f}  {bar}")
-        detected = onset is not None
-        if detected:
-            print(f"    Explosion onset (PANNs): {onset:.2f}s")
-        else:
-            print(f"    Explosion onset (PANNs): not detected (p < 0.01)")
-
-        write_detection_result(rec, "panns", detected, onset)
-
-        if output_dir:
-            save_path = str(output_dir / f"{event.event_id}_{rec.sensor_id}_panns.png")
-            plot_sensor_analysis(rec, clip_probs, frame_probs, save_path=save_path)
+        _run_one(rec, at, sed, output_dir, label=event.event_id)
 
 
 # ---------------------------------------------------------------------------
@@ -231,6 +235,15 @@ def run(folder: str, output_dir: Optional[str] = "panns_out"):
                                interpolate_mode="nearest")
     print("Models ready.\n")
 
+    # Single sensor directory (contains .pcm directly — e.g. YouTube download)
+    if list(root.glob("*.pcm")):
+        print(f"Single sensor directory: {root.name}\n")
+        rec = load_sensor_recording(root, tdoa_info=None)
+        _run_one(rec, at, sed, out, label=root.name)
+        print("\nDone.")
+        return
+
+    # Triangulation folder — iterate over event subdirectories
     event_dirs = sorted(p for p in root.iterdir() if p.is_dir())
     print(f"Found {len(event_dirs)} event(s) in {root.name}")
 

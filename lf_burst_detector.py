@@ -23,7 +23,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.signal import butter, sosfilt
 
-from spectrogram import SensorRecording, TRangulationEvent, load_event, compute_spectrogram, write_detection_result
+from spectrogram import SensorRecording, TRangulationEvent, load_event, load_sensor_recording, compute_spectrogram, write_detection_result
 
 
 # ---------------------------------------------------------------------------
@@ -262,6 +262,28 @@ def plot_detection(rec: SensorRecording, result: DetectionResult,
 # Run on a full triangulation folder
 # ---------------------------------------------------------------------------
 
+def _run_one(rec: SensorRecording, cfg: DetectorConfig,
+             out: Optional[Path], label: str):
+    """Detect + print + save plot for a single SensorRecording."""
+    result = detect(rec, cfg)
+    tdoa_s = (rec.vt_ms - rec.timestamp_ms) / 1000.0 if rec.vt_ms else None
+
+    if result.detected:
+        delta = f"  Δ={result.onset_s - tdoa_s:+.2f}s vs TDOA" if tdoa_s else ""
+        print(f"  [{rec.sensor_id}] DETECTED  onset={result.onset_s:.2f}s  "
+              f"SNR={result.peak_snr:.0f}x  rise={result.rise_time_ms:.0f}ms{delta}")
+    else:
+        reason = (f"best rise={result.rise_time_ms:.0f}ms (too slow)"
+                  if result.rise_time_ms else "no burst above threshold")
+        print(f"  [{rec.sensor_id}] not detected  –  {reason}")
+
+    write_detection_result(rec, "lf", result.detected, result.onset_s)
+
+    if out:
+        save_path = str(out / f"{label}_{rec.sensor_id}_lf.png")
+        plot_detection(rec, result, cfg, save_path=save_path)
+
+
 def run(folder: str, output_dir: Optional[str] = "lf_out",
         cfg: DetectorConfig = DetectorConfig()):
     root = Path(folder)
@@ -269,31 +291,23 @@ def run(folder: str, output_dir: Optional[str] = "lf_out",
     if out:
         out.mkdir(parents=True, exist_ok=True)
 
+    # Single sensor directory (contains .pcm directly — e.g. YouTube download)
+    if list(root.glob("*.pcm")):
+        print(f"Single sensor directory: {root.name}\n")
+        rec = load_sensor_recording(root, tdoa_info=None)
+        _run_one(rec, cfg, out, label=root.name)
+        print()
+        return
+
+    # Triangulation folder — iterate over event subdirectories
     event_dirs = sorted(p for p in root.iterdir() if p.is_dir())
     print(f"Found {len(event_dirs)} event(s) in {root.name}\n")
 
     for event_dir in event_dirs:
         event = load_event(event_dir)
         print(f"Event {event.event_id}")
-
         for rec in event.sensors:
-            result = detect(rec, cfg)
-            tdoa_s = (rec.vt_ms - rec.timestamp_ms) / 1000.0 if rec.vt_ms else None
-
-            if result.detected:
-                delta = f"  Δ={result.onset_s - tdoa_s:+.2f}s vs TDOA" if tdoa_s else ""
-                print(f"  [{rec.sensor_id}] DETECTED  onset={result.onset_s:.2f}s  "
-                      f"SNR={result.peak_snr:.0f}x  rise={result.rise_time_ms:.0f}ms{delta}")
-            else:
-                reason = (f"best rise={result.rise_time_ms:.0f}ms (too slow)"
-                          if result.rise_time_ms else "no burst above threshold")
-                print(f"  [{rec.sensor_id}] not detected  –  {reason}")
-
-            write_detection_result(rec, "lf", result.detected, result.onset_s)
-
-            if out:
-                save_path = str(out / f"{event.event_id}_{rec.sensor_id}_lf.png")
-                plot_detection(rec, result, cfg, save_path=save_path)
+            _run_one(rec, cfg, out, label=event.event_id)
         print()
 
 

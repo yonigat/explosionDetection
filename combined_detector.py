@@ -29,7 +29,7 @@ from scipy.signal import resample as scipy_resample
 import torch
 from panns_inference import AudioTagging, SoundEventDetection
 
-from spectrogram import load_event, SensorRecording, TRangulationEvent, compute_spectrogram, write_detection_result
+from spectrogram import load_event, load_sensor_recording, SensorRecording, TRangulationEvent, compute_spectrogram, write_detection_result
 from lf_burst_detector import (
     DetectorConfig, DetectionResult, BurstCandidate,
     detect as lf_detect,
@@ -297,6 +297,28 @@ def plot_result(rec: SensorRecording,
 # Run on folder
 # ---------------------------------------------------------------------------
 
+def _run_one(rec: SensorRecording, at: AudioTagging, sed: SoundEventDetection,
+             cfg: DetectorConfig, lmbda: float, out: Optional[Path], label: str):
+    """Detect + print + save plot for a single SensorRecording."""
+    result = detect(rec, at, sed, cfg, lmbda)
+    tdoa_s = (rec.vt_ms - rec.timestamp_ms) / 1000.0 if rec.vt_ms else None
+
+    if result.detected:
+        delta = f"  Δ={result.onset_s - tdoa_s:+.2f}s vs TDOA" if tdoa_s else ""
+        panns = f"  PANNs={result.panns_score:.4f}"
+        print(f"  [{rec.sensor_id}] DETECTED  onset={result.onset_s:.2f}s  "
+              f"SNR={result.peak_snr:.0f}x  rise={result.rise_time_ms:.0f}ms"
+              f"{panns}  score={result.combined_score:.3f}{delta}")
+    else:
+        print(f"  [{rec.sensor_id}] not detected")
+
+    write_detection_result(rec, "combined", result.detected, result.onset_s)
+
+    if out:
+        save_path = str(out / f"{label}_{rec.sensor_id}_combined.png")
+        plot_result(rec, result, cfg, save_path=save_path)
+
+
 def run(folder: str, output_dir: Optional[str] = "combined_out",
         cfg: DetectorConfig = DetectorConfig(), lmbda: float = 2.0):
 
@@ -312,31 +334,23 @@ def run(folder: str, output_dir: Optional[str] = "combined_out",
                                interpolate_mode="nearest")
     print("Models ready.\n")
 
+    # Single sensor directory (contains .pcm directly — e.g. YouTube download)
+    if list(root.glob("*.pcm")):
+        print(f"Single sensor directory: {root.name}\n")
+        rec = load_sensor_recording(root, tdoa_info=None)
+        _run_one(rec, at, sed, cfg, lmbda, out, label=root.name)
+        print()
+        return
+
+    # Triangulation folder — iterate over event subdirectories
     event_dirs = sorted(p for p in root.iterdir() if p.is_dir())
     print(f"Found {len(event_dirs)} event(s) in {root.name}\n")
 
     for event_dir in event_dirs:
         event = load_event(event_dir)
         print(f"Event {event.event_id}")
-
         for rec in event.sensors:
-            result = detect(rec, at, sed, cfg, lmbda)
-            tdoa_s = (rec.vt_ms - rec.timestamp_ms) / 1000.0 if rec.vt_ms else None
-
-            if result.detected:
-                delta = f"  Δ={result.onset_s - tdoa_s:+.2f}s vs TDOA" if tdoa_s else ""
-                panns = f"  PANNs={result.panns_score:.4f}"
-                print(f"  [{rec.sensor_id}] DETECTED  onset={result.onset_s:.2f}s  "
-                      f"SNR={result.peak_snr:.0f}x  rise={result.rise_time_ms:.0f}ms"
-                      f"{panns}  score={result.combined_score:.3f}{delta}")
-            else:
-                print(f"  [{rec.sensor_id}] not detected")
-
-            write_detection_result(rec, "combined", result.detected, result.onset_s)
-
-            if out:
-                save_path = str(out / f"{event.event_id}_{rec.sensor_id}_combined.png")
-                plot_result(rec, result, cfg, save_path=save_path)
+            _run_one(rec, at, sed, cfg, lmbda, out, label=event.event_id)
         print()
 
 
