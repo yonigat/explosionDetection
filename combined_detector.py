@@ -29,7 +29,7 @@ from scipy.signal import resample as scipy_resample
 import torch
 from panns_inference import AudioTagging, SoundEventDetection
 
-from spectrogram import load_event, SensorRecording, TRangulationEvent, compute_spectrogram
+from spectrogram import load_event, SensorRecording, TRangulationEvent, compute_spectrogram, write_detection_result
 from lf_burst_detector import (
     DetectorConfig, DetectionResult, BurstCandidate,
     detect as lf_detect,
@@ -331,6 +331,8 @@ def run(folder: str, output_dir: Optional[str] = "combined_out",
                       f"{panns}  score={result.combined_score:.3f}{delta}")
             else:
                 print(f"  [{rec.sensor_id}] not detected")
+
+            write_detection_result(rec, "combined", result.detected, result.onset_s)
 
             if out:
                 save_path = str(out / f"{event.event_id}_{rec.sensor_id}_combined.png")

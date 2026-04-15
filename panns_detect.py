@@ -27,7 +27,7 @@ import torch
 from panns_inference import AudioTagging, SoundEventDetection, labels as AUDIOSET_LABELS
 
 # Re-use data loading from spectrogram.py
-from spectrogram import load_event, TRangulationEvent, SensorRecording, compute_spectrogram
+from spectrogram import load_event, TRangulationEvent, SensorRecording, compute_spectrogram, write_detection_result
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -201,10 +201,13 @@ def detect_event(event: TRangulationEvent,
         for prob, name in scores:
             bar = "█" * int(prob * 30)
             print(f"      {name:<20} {prob:.4f}  {bar}")
-        if onset is not None:
+        detected = onset is not None
+        if detected:
             print(f"    Explosion onset (PANNs): {onset:.2f}s")
         else:
-            print(f"    Explosion onset (PANNs): not detected (p < 0.10)")
+            print(f"    Explosion onset (PANNs): not detected (p < 0.01)")
+
+        write_detection_result(rec, "panns", detected, onset)
 
         if output_dir:
             save_path = str(output_dir / f"{event.event_id}_{rec.sensor_id}_panns.png")

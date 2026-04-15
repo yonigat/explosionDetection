@@ -37,6 +37,7 @@ class SensorRecording:
     samples: np.ndarray            # float32 normalised to [-1, 1]
     vt_ms: Optional[int] = None    # arrival time from event JSON
     confidence: Optional[float] = None
+    txt_path: Optional[Path] = None  # path to the source .txt metadata file
 
 
 @dataclass
@@ -113,6 +114,7 @@ def load_sensor_recording(sensor_dir: Path, tdoa_info: Optional[dict] = None) ->
         samples=samples,
         vt_ms=vt_ms,
         confidence=confidence,
+        txt_path=txt_files[0],
     )
 
 
@@ -148,6 +150,58 @@ def load_event(event_dir: Path) -> TRangulationEvent:
             pass  # skip directories without data
 
     return event
+
+
+# ---------------------------------------------------------------------------
+# Detection result persistence
+# ---------------------------------------------------------------------------
+
+def write_detection_result(rec: SensorRecording, method: str,
+                            detected: bool, onset_s: Optional[float]) -> None:
+    """
+    Append or update detection results in the sensor's .txt metadata file.
+
+    Writes three key-value lines after the 6 standard header lines:
+        <method>_detected: True/False
+        <method>_onset_relative_s: <seconds from recording start> | none
+        <method>_onset_absolute_ms: <Unix ms of explosion> | none
+
+    Safe to call multiple times — re-running a method updates its existing
+    lines rather than duplicating them. The parser (_parse_txt) reads only
+    lines[0:6] by index, so appending here does not break loading.
+
+    Parameters
+    ----------
+    rec     : SensorRecording (must have txt_path set)
+    method  : one of "lf", "panns", "combined"
+    detected: whether an explosion was found
+    onset_s : seconds from start of recording, or None if not detected
+    """
+    if rec.txt_path is None:
+        return
+
+    onset_absolute_ms = (
+        rec.timestamp_ms + int(onset_s * 1000) if onset_s is not None else None
+    )
+
+    new_lines = [
+        f"{method}_detected: {detected}",
+        f"{method}_onset_relative_s: {round(onset_s, 3) if onset_s is not None else 'none'}",
+        f"{method}_onset_absolute_ms: {onset_absolute_ms if onset_absolute_ms is not None else 'none'}",
+    ]
+
+    existing = rec.txt_path.read_text().splitlines()
+    prefix = f"{method}_"
+    idxs = [i for i, ln in enumerate(existing) if ln.startswith(prefix)]
+
+    if idxs:
+        # Replace the existing block for this method
+        start = idxs[0]
+        existing[start:start + 3] = new_lines
+    else:
+        existing.extend(new_lines)
+
+    rec.txt_path.write_text("\n".join(existing) + "\n")
 
 
 # ---------------------------------------------------------------------------

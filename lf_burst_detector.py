@@ -23,7 +23,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.signal import butter, sosfilt
 
-from spectrogram import SensorRecording, TRangulationEvent, load_event, compute_spectrogram
+from spectrogram import SensorRecording, TRangulationEvent, load_event, compute_spectrogram, write_detection_result
 
 
 # ---------------------------------------------------------------------------
@@ -288,6 +288,8 @@ def run(folder: str, output_dir: Optional[str] = "lf_out",
                 reason = (f"best rise={result.rise_time_ms:.0f}ms (too slow)"
                           if result.rise_time_ms else "no burst above threshold")
                 print(f"  [{rec.sensor_id}] not detected  –  {reason}")
+
+            write_detection_result(rec, "lf", result.detected, result.onset_s)
 
             if out:
                 save_path = str(out / f"{event.event_id}_{rec.sensor_id}_lf.png")
